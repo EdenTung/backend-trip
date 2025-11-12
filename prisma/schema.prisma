@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------- User -----------------
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  nickname  String?
+  avatar    String?
+  createdAt DateTime @default(now())
+
+  TripPlans       TripPlan[]
+  TripPlanDetails TripPlanDetail[]
+  Expenses        Expense[]
+  PackingItems    PackingItem[]
+}
+
+// ----------------- City -----------------
+model City {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  Accommodations Accommodation[]
+  Places         Place[]
+}
+
+// ----------------- TripPlan -----------------
+model TripPlan {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  area      String
+  startDate DateTime
+  endDate   DateTime
+  url       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  User           User             @relation(fields: [userId], references: [id])
+  TripPlanDetail TripPlanDetail[]
+  Expense        Expense[]
+  PackingItem    PackingItem[]
+}
+
+// ----------------- TripPlanDetail -----------------
+model TripPlanDetail {
+  id         Int @id @default(autoincrement())
+  TripPlanId Int
+  userId     Int
+
+  title     String // 顯示名稱（若非景點或住宿）
+  order     Int // 拖曳順序
+  stayTime  String? // 停留時間（例：2h、90min）
+  startDate DateTime // 開始時間
+  endDate   DateTime // 結束時間
+  note      String? // 可選註解
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // optional FK
+  placeId         Int? // 景點 id
+  accommodationId Int? // 住宿 id
+
+  TripPlan      TripPlan       @relation(fields: [TripPlanId], references: [id])
+  User          User           @relation(fields: [userId], references: [id])
+  Place         Place?         @relation(fields: [placeId], references: [id])
+  Accommodation Accommodation? @relation(fields: [accommodationId], references: [id])
+}
+
+// ----------------- Expense -----------------
+model Expense {
+  id          Int      @id @default(autoincrement())
+  tripPlanId  Int
+  userId      Int
+  title       String
+  amount      Float
+  area        String?
+  expenseDate DateTime @default(now())
+  createdAt   DateTime @default(now())
+  isChecked   Boolean  @default(false)
+
+  User     User     @relation(fields: [userId], references: [id])
+  TripPlan TripPlan @relation(fields: [tripPlanId], references: [id])
+}
+
+// ----------------- PackingItem -----------------
+model PackingItem {
+  id         Int     @id @default(autoincrement())
+  TripPlanId Int
+  userId     Int
+  name       String
+  isChecked  Boolean @default(false)
+
+  User     User     @relation(fields: [userId], references: [id])
+  TripPlan TripPlan @relation(fields: [TripPlanId], references: [id])
+}
+
+// ----------------- Accommodation -----------------
+model Accommodation {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String
+  cityId    Int
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+
+  City            City             @relation(fields: [cityId], references: [id])
+  TripPlanDetails TripPlanDetail[]
+}
+
+// ----------------- Place -----------------
+model Place {
+  id        Int      @id @default(autoincrement())
+  name      String
+  type      String // "food" 或 "spot"
+  address   String?
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+
+  cityId Int?
+  City   City? @relation(fields: [cityId], references: [id])
+
+  TripPlanDetails TripPlanDetail[]
+}
